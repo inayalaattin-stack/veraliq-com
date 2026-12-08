@@ -83,6 +83,14 @@ export const AGENT_PROVIDER_CONFIG = {
   // not your GPU machine. Using one shared URL for both would break the
   // moment avatar/tts/stt point at a GPU server while llm points at Claude.
   llmBaseUrl: '',
+
+  // 'bridge' avatar + 'bridge' llm sağlayıcılarının konuştuğu VERALIQ Avatar
+  // Köprüsü'nün (brain/ sunucusu) https adresi — bkz. docs/AVATAR_BRIDGE_INTEGRATION.md.
+  // Varsayılan sağlayıcılar DEĞİŞMEDİ; 'bridge' yalnızca index.html'e
+  // `?avatar=bridge` ile girildiğinde seçilir (bkz. widget.js). Bu adresi
+  // doldurmak, _headers'taki CSP connect-src'ye AYNI origin'i (https:// ve
+  // wss://) eklemeyi gerektirir, yoksa tarayıcı bağlantıyı sessizce engeller.
+  bridgeBaseUrl: 'https://avatar.veraliq.com',
 };
 
 const LOADERS = {
@@ -96,6 +104,9 @@ const LOADERS = {
     // başındaki durum notu: production'a bağlanması için önce Spatius
     // hesabı + avatar-id + session-token worker'ı gerekiyor.
     spatius: () => import('./avatar-providers/spatius-avatar-provider.js?v=4').then((m) => m.SpatiusAvatarProvider),
+    // VERALIQ Avatar Köprüsü (Gemini beyni + ses + MuseTalk dudak senkronu).
+    // llmProvider 'bridge' ile BİRLİKTE seçilmeli (aynı oturumu paylaşırlar).
+    bridge: () => import('./avatar-providers/bridge-avatar-provider.js?v=1').then((m) => m.BridgeAvatarProvider),
   },
   tts: {
     webspeech: () => import('./tts-providers/webspeech-tts-provider.js?v=3').then((m) => m.WebSpeechTTSProvider),
@@ -110,6 +121,8 @@ const LOADERS = {
     faq: () => import('./llm-providers/faq-sales-brain-provider.js?v=3').then((m) => m.FaqSalesBrainProvider),
     openai: () => import('./llm-providers/openai-provider.js?v=3').then((m) => m.OpenAIProvider),
     anthropic: () => import('./llm-providers/anthropic-provider.js?v=3').then((m) => m.AnthropicProvider),
+    // Avatar Köprüsü'nün beyni (cümle akışı; konuşma sesi/görüntüsü 'bridge' avatar'dan).
+    bridge: () => import('./llm-providers/bridge-brain-provider.js?v=1').then((m) => m.BridgeBrainProvider),
     // "VERALIQ Admin AI" (admin.html) — platform-genelinde, salt-okunur,
     // deterministik worker-portal sorguları. Bkz. admin-widget.js.
     adminAssistant: () => import('./llm-providers/admin-assistant-brain-provider.js?v=3').then((m) => m.AdminAssistantBrainProvider),
@@ -143,10 +156,10 @@ export async function createProviders(overrides) {
   ]);
 
   return {
-    avatar: new AvatarCls({ baseUrl: cfg.selfHostedBaseUrl }),
+    avatar: new AvatarCls({ baseUrl: cfg.selfHostedBaseUrl, bridgeBaseUrl: cfg.bridgeBaseUrl }),
     tts: new TTSCls({ baseUrl: cfg.selfHostedBaseUrl }),
     stt: new STTCls({ baseUrl: cfg.selfHostedBaseUrl }),
-    llm: new LLMCls({ baseUrl: cfg.llmBaseUrl }),
+    llm: new LLMCls({ baseUrl: cfg.llmBaseUrl, bridgeBaseUrl: cfg.bridgeBaseUrl }),
     config: cfg,
   };
 }

@@ -28,4 +28,16 @@ const AGENT_IDENTITY = {
   role: 'Digital Sales Assistant',
 };
 
-initAgentWidget({ agentIdentity: AGENT_IDENTITY });
+// VERALIQ Avatar Köprüsü (Gemini beyni + ses + MuseTalk dudak senkronu) —
+// yalnızca `?avatar=bridge` ile açılan sayfada seçilir; parametre yoksa
+// davranış BİRE BİR eskisi gibidir (config.js varsayılanları). Köprü adresi
+// config.js'teki bridgeBaseUrl'den gelir, URL'den ALINMAZ (başkası ziyaretçiyi
+// kendi sunucusuna yönlendiremesin). Bkz. docs/AVATAR_BRIDGE_INTEGRATION.md.
+const useBridge = new URLSearchParams(location.search).get('avatar') === 'bridge';
+
+initAgentWidget({
+  agentIdentity: AGENT_IDENTITY,
+  providerOverrides: useBridge
+    ? { avatarProvider: 'bridge', llmProvider: 'bridge', ttsProvider: 'webspeech', sttProvider: 'webspeech' }
+    : undefined,
+});
